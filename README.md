@@ -235,7 +235,7 @@ See our HuggingFace [collection](https://huggingface.co/collections/facebook/v-j
     <td>2B</td>
     <td>384</td>
     <td><a href="https://dl.fbaipublicfiles.com/vjepa2/vjepa2_1_vitG_384.pt">checkpoint</a></td>
-    <td><a href="configs/train_2_1/vitG16">configs</a></td>
+    <td><a href="configs/train_2_1/vit-gigantic16">configs</a></td>
   </tr>
 </table>
 
