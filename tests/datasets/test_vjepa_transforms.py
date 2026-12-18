@@ -7,6 +7,7 @@ import unittest
 
 import numpy as np
 import torch
+from PIL import Image
 
 from app.vjepa import transforms
 from src.datasets.utils.video import functional
@@ -52,6 +53,14 @@ class TestVideoTransformFunctionalCrop(unittest.TestCase):
 
 
 class TestVideoTransformFunctionalResize(unittest.TestCase):
+    def test_pil_size_is_width_height(self):
+        clip = [Image.new("RGB", (32, 24)) for _ in range(2)]
+        size = (16, 9)
+
+        resized = functional.resize_clip(clip, size)
+
+        self.assertEqual([frame.size for frame in resized], [size] * len(clip))
+
     def test_tensor_numpy(self):
         T, C, H, W = 16, 3, 280, 320
         shape = (T, C, H, W)
