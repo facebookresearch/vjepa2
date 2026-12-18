@@ -71,8 +71,6 @@ def resize_clip(clip, size, interpolation="bilinear"):
                 return clip
             new_h, new_w = get_resize_sizes(im_h, im_w, size)
             size = (new_w, new_h)
-        else:
-            size = size[1], size[0]
         if interpolation == "bilinear":
             pil_inter = PIL.Image.BILINEAR
         else:
