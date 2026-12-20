@@ -216,6 +216,7 @@ class VisionTransformerPredictor(nn.Module):
         :param x: context tokens
         :param masks_x: indices of context tokens in input
         :params masks_y: indices of target tokens in input
+        Target mask tokens are broadcast read-only until gathering the target patches.
         """
         assert (masks_x is not None) and (
             masks_y is not None
@@ -236,7 +237,7 @@ class VisionTransformerPredictor(nn.Module):
 
         mask_index = mask_index % self.num_mask_tokens
         pred_tokens = self.mask_tokens[mask_index]
-        pred_tokens = pred_tokens.repeat(B, self.num_patches, 1)
+        pred_tokens = pred_tokens.expand(B, self.num_patches, -1)
         pred_tokens = apply_masks(pred_tokens, masks_y)
 
         if not self.use_rope:
