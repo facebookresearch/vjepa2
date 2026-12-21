@@ -10,6 +10,7 @@ import numpy as np
 import pytest
 import torch
 
+from app.vjepa_2_1.models.vision_transformer import VisionTransformer
 from src.models.vision_transformer import vit_giant_xformers_rope
 
 
@@ -61,3 +62,30 @@ class TestViTGiant(unittest.TestCase):
                     out1 = self.model_shape_invariant(input).mean(dim=1)
                     out2 = self.model_square(input_resized_to_square).mean(dim=1)
                     self.assertAlmostEqual(torch.nn.functional.cosine_similarity(out2, out1).item(), 1.0, places=3)
+
+
+@pytest.mark.parametrize("dtype", [torch.float16, torch.bfloat16])
+@pytest.mark.parametrize("use_sdpa", [True, False])
+def test_vjepa2_1_rotary_encoder_preserves_reduced_precision(dtype, use_sdpa):
+    model = (
+        VisionTransformer(
+            img_size=64,
+            patch_size=16,
+            num_frames=4,
+            embed_dim=48,
+            depth=12,
+            num_heads=4,
+            use_rope=True,
+            interpolate_rope=True,
+            use_sdpa=use_sdpa,
+        )
+        .eval()
+        .to(dtype)
+    )
+    clip = torch.ones(1, 3, 4, 48, 64, dtype=dtype)
+
+    with torch.inference_mode():
+        features = model(clip)
+
+    assert features.dtype == dtype
+    assert torch.isfinite(features).all()
