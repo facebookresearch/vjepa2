@@ -41,7 +41,8 @@ def rotate_queries_or_keys(x, pos, n_registers, has_cls_first):
     y = torch.stack((-y2, y1), dim=-1)
     y = y.flatten(-2)
 
-    out_ctx = (x_ctx * emb_cos) + (y * emb_sin)
+    # Floating-point positions can promote the rotation above the attention dtype.
+    out_ctx = ((x_ctx * emb_cos) + (y * emb_sin)).to(dtype=x.dtype)
 
     parts = []
     if n_cls:
