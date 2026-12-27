@@ -104,6 +104,10 @@ class MonitoredDataset(torch.utils.data.Dataset):
     def __len__(self):
         return len(self.dataset)
 
+    @property
+    def sample_weights(self):
+        return self.dataset.sample_weights
+
     def _elapsed_log_time(self):
         if self._last_log_time is None:
             return float("inf")
