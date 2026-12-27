@@ -4,8 +4,11 @@
 # LICENSE file in the root directory of this source tree.
 
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
-from src.datasets.utils.dataloader import ConcatIndices
+from src.datasets.utils.dataloader import ConcatIndices, MonitoredDataset
+from src.datasets.video_dataset import make_videodataset
 
 
 class TestConcatIndices(unittest.TestCase):
@@ -32,3 +35,23 @@ class TestConcatIndices(unittest.TestCase):
         # 100 is outside the total range
         with self.assertRaises(ValueError):
             concat_indices[total_size]
+
+
+class TestMonitoredDataset(unittest.TestCase):
+    def test_weighted_sampling_with_resource_logging(self):
+        with TemporaryDirectory() as tmp:
+            first = Path(tmp) / "first.csv"
+            second = Path(tmp) / "second.csv"
+            first.write_text("a.mp4 0\nb.mp4 1\n")
+            second.write_text("c.mp4 2\n")
+
+            _, loader, sampler = make_videodataset(
+                data_paths=[str(first), str(second)],
+                datasets_weights=[1, 3],
+                batch_size=1,
+                num_workers=0,
+                log_dir=tmp,
+            )
+
+            self.assertIsInstance(loader.dataset, MonitoredDataset)
+            self.assertEqual(sampler.sample_probabilities.tolist(), [0.125, 0.125, 0.75])
