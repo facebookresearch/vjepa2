@@ -29,6 +29,7 @@ class WorldModel(object):
         },
         normalize_reps=True,
         device="cuda:0",
+        temporal_pos_offset=0,
     ):
         super().__init__()
         self.encoder = encoder
@@ -38,6 +39,7 @@ class WorldModel(object):
         self.tokens_per_frame = tokens_per_frame
         self.device = device
         self.mpc_args = mpc_args
+        self.temporal_pos_offset = temporal_pos_offset
 
     def encode(self, image):
         clip = np.expand_dims(image, axis=0)
@@ -56,7 +58,9 @@ class WorldModel(object):
         def step_predictor(reps, actions, poses):
             B, T, N_T, D = reps.size()
             reps = reps.flatten(1, 2)
-            next_rep = self.predictor(reps, actions, poses)[:, -self.tokens_per_frame :]
+            next_rep = self.predictor(
+                reps, actions, poses, temporal_pos_offset=self.temporal_pos_offset
+            )[:, -self.tokens_per_frame :]
             if self.normalize_reps:
                 next_rep = F.layer_norm(next_rep, (next_rep.size(-1),))
             next_rep = next_rep.view(B, 1, N_T, D)

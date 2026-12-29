@@ -133,9 +133,10 @@ class VisionTransformerPredictorAC(nn.Module):
             rescale(layer.attn.proj.weight.data, layer_id + 1)
             rescale(layer.mlp.fc2.weight.data, layer_id + 1)
 
-    def forward(self, x, actions, states, extrinsics=None):
+    def forward(self, x, actions, states, extrinsics=None, temporal_pos_offset=0):
         """
         :param x: context tokens
+        :param temporal_pos_offset: optional shift added to temporal RoPE positions (default 0)
         """
         # Map tokens to predictor dimensions
         x = self.predictor_embed(x)
@@ -167,6 +168,7 @@ class VisionTransformerPredictorAC(nn.Module):
                     H=self.grid_height,
                     W=self.grid_width,
                     action_tokens=cond_tokens,
+                    temporal_pos_offset=temporal_pos_offset,
                     use_reentrant=False,
                 )
             else:
@@ -178,6 +180,7 @@ class VisionTransformerPredictorAC(nn.Module):
                     H=self.grid_height,
                     W=self.grid_width,
                     action_tokens=cond_tokens,
+                    temporal_pos_offset=temporal_pos_offset,
                 )
 
         # Split out action and frame tokens
