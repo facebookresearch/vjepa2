@@ -165,7 +165,9 @@ class ACRoPEAttention(nn.Module):
         width_ids = (ids - tokens_per_frame * frame_ids) - tokens_per_row * height_ids
         return 1.0 * frame_ids, 1.0 * height_ids, 1.0 * width_ids
 
-    def forward(self, x, mask=None, attn_mask=None, T=None, H=None, W=None, action_tokens=0):
+    def forward(
+        self, x, mask=None, attn_mask=None, T=None, H=None, W=None, action_tokens=0, temporal_pos_offset=0
+    ):
         B, N, C = x.size()
 
         # -- compute position of each frame token
@@ -176,6 +178,9 @@ class ACRoPEAttention(nn.Module):
             mask = torch.arange(int(T * H * W), device=x.device)
             d_mask, h_mask, w_mask = self.separate_positions(mask, H, W)
 
+        if temporal_pos_offset != 0:
+            d_mask = d_mask + temporal_pos_offset
+
         # -- snap spatial positions to grid size
         h_mask *= self.grid_size / H
         w_mask *= self.grid_size / W
@@ -183,6 +188,9 @@ class ACRoPEAttention(nn.Module):
         # -- split out action tokens from sequence
         if action_tokens > 0:
             x = x.view(B, -1, action_tokens + H * W, C)  # [B, T, 1+H*W, D]
+            t_pos = torch.arange(T, device=x.device)
+            if temporal_pos_offset != 0:
+                t_pos = t_pos + temporal_pos_offset
 
             action_q, action_k, action_v = [], [], []
             for i in range(action_tokens):
@@ -192,8 +200,8 @@ class ACRoPEAttention(nn.Module):
                 qkv = self.qkv(a).unflatten(-1, (3, self.num_heads, -1)).permute(2, 0, 3, 1, 4)
                 q, k, v = qkv[0], qkv[1], qkv[2]  # [B, num_heads, N, D]
                 # --
-                qd = rotate_queries_or_keys(q[..., : self.d_dim], pos=torch.arange(T, device=x.device))
-                kd = rotate_queries_or_keys(k[..., : self.d_dim], pos=torch.arange(T, device=x.device))
+                qd = rotate_queries_or_keys(q[..., : self.d_dim], pos=t_pos)
+                kd = rotate_queries_or_keys(k[..., : self.d_dim], pos=t_pos)
                 qr = q[..., self.d_dim :]
                 kr = k[..., self.d_dim :]
                 action_q += [torch.cat([qd, qr], dim=-1).view(B, self.num_heads, T, 1, -1)]
@@ -490,10 +498,21 @@ class ACBlock(nn.Module):
         else:
             self.mlp = MLP(in_features=dim, hidden_features=mlp_hidden_dim, act_layer=act_layer, drop=drop)
 
-    def forward(self, x, mask=None, attn_mask=None, T=None, H=None, W=None, action_tokens=0):
+    def forward(
+        self, x, mask=None, attn_mask=None, T=None, H=None, W=None, action_tokens=0, temporal_pos_offset=0
+    ):
         y = self.norm1(x)
         if isinstance(self.attn, ACRoPEAttention):
-            y = self.attn(y, mask=mask, attn_mask=attn_mask, T=T, H=H, W=W, action_tokens=action_tokens)
+            y = self.attn(
+                y,
+                mask=mask,
+                attn_mask=attn_mask,
+                T=T,
+                H=H,
+                W=W,
+                action_tokens=action_tokens,
+                temporal_pos_offset=temporal_pos_offset,
+            )
         else:
             y = self.attn(y, mask=mask, attn_mask=attn_mask)
         x = x + self.drop_path(y)
