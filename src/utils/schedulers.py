@@ -56,7 +56,7 @@ class WarmupCosineSchedule(object):
             new_lr = self.start_lr + progress * (self.ref_lr - self.start_lr)
         else:
             # -- progress after warmup
-            progress = float(self._step - self.warmup_steps) / float(max(1, self.T_max))
+            progress = min(1.0, (self._step - self.warmup_steps) / max(1, self.T_max))
             new_lr = max(
                 self.final_lr,
                 self.final_lr + (self.ref_lr - self.final_lr) * 0.5 * (1.0 + math.cos(math.pi * progress)),
@@ -79,7 +79,7 @@ class CosineWDSchedule(object):
 
     def step(self):
         self._step += 1
-        progress = self._step / self.T_max
+        progress = min(1.0, self._step / self.T_max)
         new_wd = self.final_wd + (self.ref_wd - self.final_wd) * 0.5 * (1.0 + math.cos(math.pi * progress))
 
         if self.final_wd <= self.ref_wd:
