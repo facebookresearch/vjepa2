@@ -5,10 +5,12 @@
 
 import torch
 
-# VJEPA_BASE_URL = "https://dl.fbaipublicfiles.com/vjepa2"
+VJEPA_BASE_URL = "https://dl.fbaipublicfiles.com/vjepa2"
 
-# for testing
-VJEPA_BASE_URL = "http://localhost:8300"
+# For local testing you can serve checkpoints yourself and override this,
+# e.g. `python -m http.server 8300 --directory <ckpt-dir>`; do not commit the
+# override, it breaks every pretrained torch.hub entry point (#174).
+# VJEPA_BASE_URL = "http://localhost:8300"
 
 ARCH_NAME_MAP = {
     # V-JEPA 2
